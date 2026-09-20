@@ -1,0 +1,19 @@
+{
+  "selection": "Final thesis results; classification cross-validation and published FLIP regression splits",
+  "training_seed": 42,
+  "subset_seed_column": "seed",
+  "sha256": {
+    "expected_deltas.csv": "06d3d22f3c7b1f6e44c1087b719990795e8202c7b59a8ed52c6bc5db659fbe13",
+    "expected_performance.csv": "8bde9b59fe4fd84048eab15bb2b5d9a518db4ec6f2a76ce6830f71ccbb8dbc63",
+    "runs.csv": "ed4dc9ae52901a6596af551e13c5714f2736582a599b89df054c5e6cd8cdd2de",
+    "shuffled.csv": "31569f314ff7030c152da082721119bbe5c19e8969740904bd7211feb7ded7d9",
+    "sse.csv": "aeb28757fc94eabfd9d1a37557b56c1fdfd13f9076afe54da415291c81baecf2"
+  },
+  "source_sha256": {
+    "runs.csv": "5e3197f36e2f5b453e608852684d0eb706d2eb97acd98a2d154249059d7dc4c3",
+    "shuffled.csv": "ab0b107ae88f146e59767a3009e3d377262107167d32d4ea9c7115a0f9bc3ed8",
+    "sse.csv": "fc76e88d4b4c359fe2f30c5c013d19afa9d6593878470fe61c1db8d39220951d",
+    "expected_performance.csv": "d08201a0441624359f39e7d0e00462c839209a2c1447936d74d9c29be30e49c8",
+    "expected_deltas.csv": "9cb9bdd60ea8999d01e3cefe7d73acc81eb7db0ffe44c7f05dde7b3f262c0166"
+  }
+}

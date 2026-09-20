@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "protein-transfer-learning-thesis"
+version = "0.1.0"
+description = "Reproduction of the final ESM-2 and LoRA thesis results"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+  "numpy==1.26.4",
+  "pandas==2.3.3",
+  "scipy==1.15.3",
+  "matplotlib==3.10.9",
+  "scikit-learn==1.7.2",
+]
+
+[project.optional-dependencies]
+test = ["pytest==8.4.2"]
+
+[project.scripts]
+thesis-results = "thesis_repro.results:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["training: optional CPU tests of the training backend"]
