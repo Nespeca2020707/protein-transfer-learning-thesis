@@ -1,4 +1,3 @@
-import argparse
 from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
@@ -6,10 +5,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 import numpy as np
 import pandas as pd
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'data' / 'reference'
-OUT = ROOT / 'outputs' / 'figures'
-CELLS = ['allo_mcsa', 'allo_ss3', 'mcsa_ss3', 'melt_ss3', 'aav_melt', 'aav_ss3']
+OUT = Path('outputs/figures')
 COLORS = {1: '#8c8c8c', 2: '#4477aa', 3: '#228833', 4: '#ee9933', 5: '#aa3377'}
 plt.rcParams.update({'font.size': 14, 'axes.titlesize': 16, 'axes.labelsize': 14, 'xtick.labelsize': 13, 'ytick.labelsize': 13, 'legend.fontsize': 13, 'figure.titlesize': 18})
 
@@ -107,16 +103,3 @@ def make_cell(runs, shuffled, probes, cell):
         ax.grid(alpha=0.2)
     fig.suptitle(label + ', data scarcity')
     save(fig, directory / '03_data_scarcity')
-
-def main():
-    selected = parse_cells()
-    runs = pd.read_csv(SOURCE / 'performance_tutte_le_run.csv')
-    shuffled = pd.read_csv(SOURCE / 'B2_y_shuffled_sintesi.csv')
-    probes = pd.read_csv(SOURCE / 'B2_sse_tutte_le_righe.csv')
-    if len(runs) != 342 or len(shuffled) != 12 or len(probes) != 72:
-        raise ValueError('Conteggi delle fonti inattesi')
-    if runs.duplicated(['cell', 'condition', 'fraction', 'fold', 'seed']).any():
-        raise ValueError('Run duplicate')
-    for cell in selected:
-        make_cell(runs, shuffled, probes, cell)
-    print(f'Rigenerate {3 * len(selected)} figure PDF con statistiche descrittive.')
