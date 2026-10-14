@@ -64,7 +64,7 @@ def plot_actual_vs_predicted(y_test_list=None, y_pred_list=None, axis_range=[0, 
     ax.set_ylabel('Predicted')
     ax.set_title('Actual vs. Predicted')
     ax.legend(loc='upper left')
-    metrics_text = f"RÂ²: {eval_metrics['r_sq']:.3f}\nRMSE: {eval_metrics['rmse']:.3f}\nSpearman's: {eval_metrics['spearman']:.3f}"
+    metrics_text = f"R²: {eval_metrics['r_sq']:.3f}\nRMSE: {eval_metrics['rmse']:.3f}\nSpearman's: {eval_metrics['spearman']:.3f}"
     ax.text(0.95, 0.05, metrics_text, horizontalalignment='right', verticalalignment='bottom', transform=ax.transAxes, fontsize=10, bbox=dict(boxstyle='round', alpha=0.5, facecolor='white'))
     plt.tight_layout()
     return fig
