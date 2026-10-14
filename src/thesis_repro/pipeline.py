@@ -17,6 +17,8 @@ import pandas as pd
 
 from .results import ROOT, require
 
+STITCHED_PROBABILITY_DECIMALS = 6
+
 
 def sha256(path):
     result = hashlib.sha256()
@@ -270,7 +272,7 @@ def prediction_metric(frame, split, payload, task):
             probabilities[offsets[row_id]:offsets[row_id+1]] = prob
         y, p = _stitch_binary(targets['y'], probabilities, targets['keys'])
         require(np.isfinite(p).all() and ((p >= 0) & (p <= 1)).all(), 'Invalid residue probabilities')
-        value = float(average_precision_score(y, p))
+        value = float(average_precision_score(y, p.round(STITCHED_PROBABILITY_DECIMALS)))
     require(np.isfinite(value), 'Non-finite evaluation metric')
     return value
 

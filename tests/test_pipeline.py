@@ -105,6 +105,17 @@ def test_residue_metric_handles_reordered_window_ids():
         prediction_metric(frame, 'fold_0', payload, 'classification')
 
 
+def test_residue_metric_rounds_stitched_probabilities_like_the_thesis():
+    frame = pd.DataFrame({'aa_seq': ['AC', 'CD'], 'len': [2, 2], 'label': ['[0, 1]', '[1, 0]'],
+                          'parent_id': ['p', 'p'], 'win_start': [0, 1], 'orig_len': [3, 3],
+                          'fold_0': ['test', 'test']})
+    payload = {'pred_data': {'ids': [0, 1], 'actual': [[-100, 0, 1, -100], [-100, 1, 0, -100]],
+                            'probs': [[0, .2, .5000004, 0], [0, .5000004, .5000002, 0]]}}
+    assert prediction_metric(frame, 'fold_0', payload, 'classification') == .5
+    payload['pred_data']['probs'][1][2] = .4999994
+    assert prediction_metric(frame, 'fold_0', payload, 'classification') == 1
+
+
 def test_ridge_selection_does_not_use_test_targets():
     rng = np.random.default_rng(42)
     features = rng.normal(size=(300, 5))
