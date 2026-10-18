@@ -4,7 +4,7 @@ Reproduction package for the final results of Federico Nespeca's master's thesis
 
 The repository contains the final processed datasets and splits, saved-run configurations, selected PLMFit training code, frozen linear readouts, shuffled-label controls, SSE probes, and the numerical reference results. It provides two entry points: reproduce the published tables and figures on CPU, or rerun the experiments from the exact processed inputs on a CUDA GPU.
 
-**Validation:** CPU tests cover numerical aggregation, dataset integrity, an actual one-hot readout, and training/checkpoint/embedding/warm-start paths with a tiny ESM. The complete 650M GPU experiment has not been rerun from this public checkout. See [validation details](docs/VALIDATION.md) and [the Linux GPU instructions](docs/GPU.md).
+**Validation:** CPU tests cover numerical aggregation, dataset integrity, an actual one-hot readout, and training/checkpoint/embedding/warm-start paths with a tiny ESM. The complete 650M experiment, all 274 GPU jobs, has been rerun from this public checkout on an RTX 5090. Every fine-tuning metrics file is byte-identical to its thesis run, and donor checkpoints and embeddings contain identical tensors. Recomputed C3/C5 values match the reference within 1.1e-16; the largest remaining difference, 2.9e-6, is in a linear readout refitted on CPU. See [validation details](docs/VALIDATION.md) and [the Linux GPU instructions](docs/GPU.md).
 
 ## Reproduce the result tables and figures
 
@@ -26,9 +26,10 @@ Install the GPU environment described in [docs/GPU.md](docs/GPU.md), then run:
 python -m thesis_repro.pipeline prepare --work work
 python -m thesis_repro.pipeline plan
 python -m thesis_repro.pipeline all --work work
+python -m thesis_repro.compare --work work
 ```
 
-The pipeline runs GPU jobs sequentially, fits the CPU probes, recalculates metrics from predictions, and writes fresh tables and figures under `work/report`. It uses the reference tables only to identify the intended result rows; recomputed values come from the new model outputs and probe fits.
+The pipeline runs GPU jobs sequentially, fits the CPU probes, recalculates metrics from predictions, and writes fresh tables and figures under `work/report`. It uses the reference tables only to identify the intended result rows; recomputed values come from the new model outputs and probe fits. The last command reports, by table and condition, how far the recomputed values are from the thesis references.
 
 Individual stages are `prepare`, `plan`, `train`, `probes`, `onehot`, and `collect`. Use `--cell mcsa_ss3` to select a task pair, or `train --job allo_mcsa/cond3_scale_f0_s0_100pct` to select a single job. Dependencies are included automatically. Run `collect` without `--cell` after all six pairs have completed. A completed training job is reused only when its input signature and output hashes still match; incomplete directories require inspection or a new work directory.
 
@@ -73,7 +74,7 @@ SSE uses four linear probes: A, pretrained embeddings; B, pretrained embeddings 
 data/reference/       Final run-level metrics, reference summaries and hashes
 data/processed/       Sixteen exact input CSVs, compressed with gzip
 configs/              Experiment graph, six head configurations and LoRA settings
-src/thesis_repro/     Pipeline, linear readouts, evaluation, tables and figures
+src/thesis_repro/     Pipeline, linear readouts, evaluation, comparison, tables and figures
 vendor/plmfit/        Selected and adapted experimental training backend
 tests/                Numerical, integrity and training-backend tests
 docs/                 Protocol, data provenance, validation and GPU instructions

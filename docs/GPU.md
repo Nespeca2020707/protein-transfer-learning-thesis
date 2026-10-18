@@ -1,6 +1,6 @@
 # Reproduction on a Linux GPU node
 
-The full ESM-2 650M pipeline requires a CUDA GPU. The original final environment used Python 3.10, PyTorch 2.11.0 with CUDA 12.8 and Lightning 2.6.5. A 32 GB GPU and substantial host RAM and local scratch space are appropriate for the original workload. GPU training is sequential; do not launch multiple full runs on the same device. The complete matrix contains 274 jobs and is not a short smoke test.
+The full ESM-2 650M pipeline requires a CUDA GPU. The original final environment used Python 3.10, PyTorch 2.11.0 with CUDA 12.8 and Lightning 2.6.5. A 32 GB GPU and substantial host RAM and local scratch space are appropriate for the original workload; on the validation node a training process used up to 28.1 GiB of GPU memory. GPU training is sequential; do not launch multiple full runs on the same device. The complete matrix contains 274 jobs and is not a short smoke test: on one RTX 5090 it took 86 h of GPU time and another 6 h of CPU probes.
 
 ## Install
 
@@ -37,9 +37,9 @@ python -m thesis_repro.pipeline plan --job allo_mcsa/cond3_scale_f0_s0_100pct
 python -m thesis_repro.pipeline train --work work --job allo_mcsa/cond3_scale_f0_s0_100pct
 ```
 
-The last command is one real final-protocol training run, with its original epoch cap and early stopping. It is not a reduced-epoch approximation. Verify `work/runs/allo_mcsa/cond3_scale_f0_s0_100pct/complete.json` and the saved metrics. Successful process exit alone is insufficient.
+The last command is one real final-protocol training run, with its original epoch cap and early stopping. It is not a reduced-epoch approximation. Verify `work/runs/allo_mcsa/cond3_scale_f0_s0_100pct/complete.json` and the saved metrics. Successful process exit alone is insufficient. On the validation node the job stopped after 40 epochs, with best epoch 30, and its metrics file was byte-identical to the thesis run. [VALIDATION.md](VALIDATION.md) gives the file's SHA-256 and the results of the complete matrix.
 
-The optional backend tests use tiny randomly initialized ESM models. On GPU nodes they can exercise CUDA, but they do not replace the real 650M run above. No GPU validation of this release is claimed until these steps are executed on the node.
+The optional backend tests use tiny randomly initialized ESM models. On GPU nodes they can exercise CUDA, but they do not replace the real 650M run above.
 
 ## Run and collect
 
@@ -60,6 +60,12 @@ Shared baselines and donor dependencies are automatically scheduled. After every
 python -m thesis_repro.pipeline collect --work work
 ```
 
-Fresh run-level values are in `work/recomputed`, with their own checksums. Summary tables and 18 figures are in `work/report`. Compare these with `data/reference` and `outputs`; numerical variation across hardware and BLAS/CUDA libraries must be evaluated before asserting equivalence of a full rerun.
+Fresh run-level values are in `work/recomputed`, with their own checksums. Summary tables and 18 figures are in `work/report`. Compare the run-level values with the thesis references in `data/reference`:
+
+```bash
+python -m thesis_repro.compare --work work
+```
+
+For each table and condition, the command prints the number of rows, the largest absolute difference and the number of values within 1e-12. It writes every compared row to `work/comparison.csv`. The summary tables and figures can be compared with `outputs`, regenerated from the reference values. Numerical variation across hardware and BLAS/CUDA libraries must be evaluated before asserting equivalence of a full rerun. The differences observed on the validation node are listed in [VALIDATION.md](VALIDATION.md).
 
 Completed training jobs are hash-checked before reuse. Probe files record their dataset, feature and solver identities. The pipeline refuses changed inputs and incomplete training directories. Use a new `--work` directory when intentionally changing the protocol.
