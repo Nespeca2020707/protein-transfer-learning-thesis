@@ -1,6 +1,6 @@
 # Protein transfer learning with ESM-2 and LoRA
 
-Reproduction package for the final results of Federico Nespeca's master's thesis on transfer between protein prediction tasks with ESM-2 650M and LoRA.
+Reproduction package for "Transfer Learning Strategies for Optimizing Machine Learning Models in Biology" master's thesis.
 
 The repository contains the final processed datasets and splits, saved-run configurations, selected PLMFit training code, frozen linear readouts, shuffled-label controls, SSE probes, and the numerical reference results. It provides two entry points: reproduce the published tables and figures on CPU, or rerun the experiments from the exact processed inputs on a CUDA GPU.
 
