@@ -60,7 +60,6 @@ C1, C2 and C4 use L2 logistic regression for classification and Ridge for regres
 
 C3 and C5 use 20%, 50% and 100% of the target training data. Classification uses five subset draws per fold at 20%, three at 50%, and one at 100%. Regression uses one run per fraction on the published split. C1, C2 and C3 are shared between pairs with the same target. The 342 rows therefore describe the six comparisons and are not 342 independent training runs.
 
-Performance SD describes the rows within a condition and fraction. Paired differences first match the subset draw within each fold and then average within fold. Their SD and Student-t 95% intervals use the five folds. Regression differences are descriptive, with no estimated SD or confidence interval.
 
 ## Controls
 
