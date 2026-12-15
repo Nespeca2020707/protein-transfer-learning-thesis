@@ -1,14 +1,64 @@
-# Protein transfer learning with ESM-2 and LoRA
+# When does an intermediate task help ESM-2?
 
-Reproduction package for "Transfer Learning Strategies for Optimizing Machine Learning Models in Biology" master's thesis.
+Does learning to predict a protein’s secondary structure help a model identify catalytic residues?
 
-The repository contains the final processed datasets and splits, saved-run configurations, selected PLMFit training code, frozen linear readouts, shuffled-label controls, SSE probes, and the numerical reference results. It provides two entry points: reproduce the published tables and figures on CPU, or rerun the experiments from the exact processed inputs on a CUDA GPU.
+This was one of six task pairs I studied in my master’s thesis using ESM-2 (650M) and LoRA. It gave the clearest result. A linear classifier trained on frozen ESM-2 embeddings went from **0.1048 to 0.5214 average precision** when I first adapted ESM-2 to predict secondary structure.
 
-**Validation:** CPU tests cover numerical aggregation, dataset integrity, an actual one-hot readout, and training/checkpoint/embedding/warm-start paths with a tiny ESM. The complete 650M experiment, all 274 GPU jobs, has been rerun from this public checkout on an RTX 5090. Every fine-tuning metrics file is byte-identical to its thesis run, and donor checkpoints and embeddings contain identical tensors. Recomputed C3/C5 values match the reference within 1.1e-16; the largest remaining difference, 2.9e-6, is in a linear readout refitted on CPU. See [validation details](docs/VALIDATION.md) and [the Linux GPU instructions](docs/GPU.md).
+Would that advantage persist if I let the model adapt to the target task as well? Would it grow with fewer labelled examples?
 
-## Reproduce the result tables and figures
+## Two comparisons on the same target
 
-Use Python 3.10–3.12 in a virtual environment. From this repository:
+Here the intermediate task is three-state secondary structure prediction (SS3). The target is to identify catalytic residues (MCSA). Each row compares two models on the same five test folds, with and without prior training on SS3.
+
+| What I trained on MCSA | Without SS3 | After SS3 | Gain in average precision |
+| --- | ---: | ---: | ---: |
+| A linear classifier on frozen embeddings | 0.1048 | 0.5214 | +0.4167 |
+| LoRA adapters and a new classifier | 0.0985 | 0.4924 | +0.3939 |
+
+Both rows use the full MCSA training set and a new classifier. What changes between rows is whether the adapters stay frozen or continue to learn. In the second row, they start either from a fresh initialization or from the weights learned on SS3.
+
+To test whether transfer helps more when labels are scarce, I repeated the second comparison on matched subsets of the target training set. On MCSA the gain was **+0.3640 at 20%**, **+0.3792 at 50%** and **+0.3939 at 100%**. The advantage was already large at 20%, but it did not grow as the training set shrank.
+
+## Results across all six pairs
+
+Each entry is the change in the target score after adding the intermediate task, using all target training data. I calculated differences before rounding.
+
+| Intermediate task | Target task | Metric | Frozen embeddings | Fine-tuning |
+| --- | --- | --- | ---: | ---: |
+| MCSA | Allostery | Average precision | −0.0026 | −0.0018 |
+| SS3 | Allostery | Average precision | +0.0243 | +0.0423 |
+| SS3 | MCSA | Average precision | **+0.4167** | **+0.3939** |
+| SS3 | Meltome | Spearman ρ | +0.1356 | +0.0339 |
+| Meltome | AAV | Spearman ρ | −0.0458 | +0.0018 |
+| SS3 | AAV | Spearman ρ | −0.0762 | −0.0049 |
+
+For Allostery and MCSA, I averaged paired differences over five folds. The thesis calls average precision AUPRC. Each regression result comes from a single FLIP split. The [full results](data/reference/expected_deltas.csv) include fold variability for classification and all three training fractions for fine-tuning.
+
+### What did the controls show?
+
+**Could the SS3 predictions alone explain the MCSA result?** Adding SS3 prediction scores to the original embeddings raised average precision by just 0.0059. Using the SS3-adapted embeddings raised it by 0.4167. The [linear probes](data/reference/sse.csv) show how much a linear classifier could recover from each input.
+
+**Did the intermediate labels matter?** For thermal stability (Meltome), the frozen model’s Spearman correlation rose from 0.4429 to 0.5785 after SS3 training. Even with shuffled SS3 labels it reached 0.5046. That makes it hard to credit the entire gain to learning secondary structure. Each [shuffled-label comparison](data/reference/shuffled.csv) uses one permutation and a matched run per strategy.
+
+## Reading the thesis alongside the code
+
+The thesis (§4.4) and the repository use opposite numbers for **C3 and C4**. The CSV files, scripts and generated figures follow the repository column below.
+
+| Condition | Thesis | Repository |
+| --- | :---: | :---: |
+| Linear predictor on one-hot sequences | C1 | C1 |
+| Linear predictor on frozen pretrained embeddings | C2 | C2 |
+| Linear predictor on frozen embeddings after the intermediate task | C3 | C4 |
+| Direct fine-tuning on the target | C4 | C3 |
+| Intermediate task followed by target fine-tuning | C5 | C5 |
+
+In [the analysis code](src/thesis_repro/results.py), `frozen` is C4 − C2 and `warm` is C5 − C3. C1 is a separate reference for what a linear predictor can learn from the sequence alone.
+
+In the [run table](data/reference/runs.csv), `X` is the target (T in the thesis) and `Y` is the intermediate task (I). For example, `mcsa_ss3` means MCSA ← SS3. Pairs with the same target share their baselines. The `seed` field identifies a subset draw within a fold. The training seed was fixed at 42.
+
+## Recreate the tables and figures
+
+From the repository root, use a Python 3.10–3.12 virtual environment and run
 
 ```bash
 python -m pip install -e ".[test]"
@@ -16,75 +66,12 @@ python -m thesis_repro.results --output outputs
 python -m pytest
 ```
 
-The analysis runs on CPU and does not download model weights. Outputs include performance summaries, paired differences, shuffled-label controls, SSE summaries and three PDF figures per task pair. Input hashes and the complete final experiment design are checked before outputs are written.
+This uses the archived scores on CPU. Open `outputs/paired_deltas.csv` to check the gains above or `outputs/figures/` to inspect individual task pairs.
 
-## Rerun the experiments
+The [GPU guide](docs/GPU.md) covers retraining from the [processed datasets and fixed splits](docs/DATA.md). Raw data preparation is outside the scope of this repository. The [protocol](docs/PROTOCOL.md) describes the training and evaluation settings. The [validation report](docs/VALIDATION.md) records the October 2026 GPU rerun and compares it with the original thesis runs.
 
-Install the GPU environment described in [docs/GPU.md](docs/GPU.md), then run:
+## Thesis and credits
 
-```bash
-python -m thesis_repro.pipeline prepare --work work
-python -m thesis_repro.pipeline plan
-python -m thesis_repro.pipeline all --work work
-python -m thesis_repro.compare --work work
-```
+Federico Nespeca, *Strategie di transfer learning per l’ottimizzazione di modelli di apprendimento automatico in biologia*. Master’s thesis in Genetics and Molecular Biology, Sapienza University of Rome, 2025–2026. Supervised by Prof. Allegra Via.
 
-The pipeline runs GPU jobs sequentially, fits the CPU probes, recalculates metrics from predictions, and writes fresh tables and figures under `work/report`. It uses the reference tables only to identify the intended result rows; recomputed values come from the new model outputs and probe fits. The last command reports, by table and condition, how far the recomputed values are from the thesis references.
-
-Individual stages are `prepare`, `plan`, `train`, `probes`, `onehot`, and `collect`. Use `--cell mcsa_ss3` to select a task pair, or `train --job allo_mcsa/cond3_scale_f0_s0_100pct` to select a single job. Dependencies are included automatically. Run `collect` without `--cell` after all six pairs have completed. A completed training job is reused only when its input signature and output hashes still match; incomplete directories require inspection or a new work directory.
-
-The reproduction boundary is the processed dataset, with its original labels and split assignments. Upstream raw-data preprocessing is not rerun. [Data provenance and licenses](docs/DATA.md) explain this boundary and identify the dataset sources.
-
-## Final experimental design
-
-The backbone is ESM-2 650M with LoRA adaptation. The intermediate task is Y and the target task is X.
-
-| Pair (X ← Y) | Target metric | Evaluation |
-| --- | --- | --- |
-| Allostery ← MCSA | Average precision (AUPRC) | Five folds |
-| Allostery ← SS3 | Average precision (AUPRC) | Five folds |
-| MCSA ← SS3 | Average precision (AUPRC) | Five folds |
-| Meltome ← SS3 | Spearman correlation | FLIP `mixed` split |
-| AAV ← Meltome | Spearman correlation | FLIP `one_vs_many` split |
-| AAV ← SS3 | Spearman correlation | FLIP `one_vs_many` split |
-
-| Condition | Representation and training |
-| --- | --- |
-| C1 | One-hot encoding with a linear readout |
-| C2 | Frozen pretrained ESM-2 with a linear readout |
-| C3 | ESM-2 with LoRA trained directly on X |
-| C4 | Frozen ESM-2 adapted to Y, with a new linear readout on X |
-| C5 | LoRA adapted to Y, then fine-tuned on X with a new head |
-
-C1, C2 and C4 use L2 logistic regression for classification and Ridge for regression, with regularization selected on validation data. C3 and C5 jointly train LoRA and the task head. The training seed is 42. The `seed` column in `runs.csv` identifies subset draws, not independent training seeds.
-
-C3 and C5 use 20%, 50% and 100% of the target training data. Classification uses five subset draws per fold at 20%, three at 50%, and one at 100%. Regression uses one run per fraction on the published split. C1, C2 and C3 are shared between pairs with the same target. The 342 rows therefore describe the six comparisons and are not 342 independent training runs.
-
-
-## Controls
-
-Shuffled-label controls use one donor-label permutation and one frozen and one warm-start sentinel per pair. Their baseline and transfer references are the matching sentinel runs, not cross-validation means.
-
-SSE uses four linear probes: A, pretrained embeddings; B, pretrained embeddings concatenated with donor logits; C, donor-adapted embeddings; D, donor logits alone. A and C coincide with the official C2 and C4 readouts. There are 18 evaluation units and 72 probe results. These controls are exploratory; SSE does not establish causal mediation.
-
-## Layout
-
-```text
-data/reference/       Final run-level metrics, reference summaries and hashes
-data/processed/       Sixteen exact input CSVs, compressed with gzip
-configs/              Experiment graph, six head configurations and LoRA settings
-src/thesis_repro/     Pipeline, linear readouts, evaluation, comparison, tables and figures
-vendor/plmfit/        Selected and adapted experimental training backend
-tests/                Numerical, integrity and training-backend tests
-docs/                 Protocol, data provenance, validation and GPU instructions
-outputs/              Figures and tables regenerated from reference values
-work/                 New training runs, features, probes and recomputed results
-```
-
-`manifest.json` records the hashes of the English reference tables and their original source CSVs. Numerical precision is preserved. The reference summaries independently check the reimplemented aggregation against the final thesis values. The plotting code is adapted from the script used for the thesis figures.
-
-## Protocol and attribution
-
-[docs/PROTOCOL.md](docs/PROTOCOL.md) specifies the effective training settings, validation-based regularization, pooling, target precision and evaluation rules. The executable manifest is derived from the actual saved run metadata, including differences between donor tasks and target tasks.
-
-The training backend is adapted from [PLMFit](https://github.com/LSSI-ETH/plmfit); its MIT notice is retained in `vendor/LICENSE.PLMFit`. The repository software is MIT-licensed. Dataset licenses are listed separately in [docs/DATA.md](docs/DATA.md).
+The training code builds on [PLMFit](https://github.com/LSSI-ETH/plmfit). See the [MIT license](LICENSE), [PLMFit notice](vendor/LICENSE.PLMFit) and [dataset licenses](docs/DATA.md).
